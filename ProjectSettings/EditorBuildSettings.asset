@@ -21,6 +21,12 @@ EditorBuildSettings:
     path: Assets/Game/Sources/Scenes/Menu_Fallback.unity
     guid: 51205a5f4a620d946b16f393329ef8ad
   m_configObjects:
+    com.unity.adaptivePerformance.basic.provider_settings: {fileID: 11400000, guid: b0aadb8bfb0e1e74b82507712a13573d,
+      type: 2}
+    com.unity.adaptiveperformance.loader_settings: {fileID: 11400000, guid: 31466f9420a80f2428648f2c06dab02b,
+      type: 2}
+    com.unity.adaptiveperformance.simulator.provider_settings: {fileID: 11400000,
+      guid: 69caedb0797dc84498c64a50af7b34f7, type: 2}
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f,
       type: 2}
   m_UseUCBPForAssetBundles: 0

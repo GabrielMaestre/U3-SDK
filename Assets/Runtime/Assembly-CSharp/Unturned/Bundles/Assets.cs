@@ -230,6 +230,12 @@ namespace SDG.Unturned
 		public static CommandLineFlag wantsDeferLoadingAssets = new CommandLineFlag(true, "-NoDeferAssets");
 
 		/// <summary>
+		/// Defer client map and workshop origins until a singleplayer map or multiplayer server requests them.
+		/// Dedicated servers and the Unity Editor retain eager loading for compatibility with their tooling.
+		/// </summary>
+		public static CommandLineFlag wantsDeferClientAssetOrigins = new CommandLineFlag(true, "-NoDeferClientAssetOrigins");
+
+		/// <summary>
 		/// Should extra validation be performed on assets as they load?
 		/// Useful for developing, but it does slow down loading.
 		/// </summary>
@@ -252,6 +258,8 @@ namespace SDG.Unturned
 		/// Disabled by asset validation because all assets need to be loaded.
 		/// </summary>
 		public static bool shouldDeferLoadingAssets => wantsDeferLoadingAssets && shouldValidateAssets == false;
+
+		public static bool shouldDeferClientAssetOrigins => wantsDeferClientAssetOrigins && !Dedicator.IsDedicatedServer && !Application.isEditor;
 
 		/// <summary>
 		/// Should workshop asset names and IDs be logged while loading?
@@ -1176,6 +1184,50 @@ namespace SDG.Unturned
 		}
 
 		/// <summary>
+		/// Queue only origins required by the selected singleplayer map. Returns true when loading was queued.
+		/// </summary>
+		internal static bool RequestLoadAssetsForSingleplayer(LevelInfo level, System.Action onFinished)
+		{
+			return RequestLoadClientSessionAssets(level, null, true, onFinished);
+		}
+
+		/// <summary>
+		/// Queue only map and Workshop origins announced by the server. Returns true when loading was queued.
+		/// </summary>
+		internal static bool RequestLoadAssetsForServer(LevelInfo level, List<Steamworks.PublishedFileId_t> workshopFileIds, System.Action onFinished)
+		{
+			return RequestLoadClientSessionAssets(level, workshopFileIds, false, onFinished);
+		}
+
+		private static bool RequestLoadClientSessionAssets(LevelInfo level, List<Steamworks.PublishedFileId_t> workshopFileIds, bool includeAllClientWorkshop, System.Action onFinished)
+		{
+			if (!shouldDeferClientAssetOrigins || instance == null)
+			{
+				return false;
+			}
+
+			bool didQueueAssets = instance.TryQueueLevelAssetOrigin(level);
+			if (includeAllClientWorkshop)
+			{
+				didQueueAssets |= instance.TryQueueAllClientWorkshopAssetOrigins();
+			}
+			else if (workshopFileIds != null)
+			{
+				foreach (Steamworks.PublishedFileId_t workshopFileId in workshopFileIds)
+				{
+					didQueueAssets |= instance.TryQueueClientWorkshopAssetOrigin(workshopFileId.m_PublishedFileId);
+				}
+			}
+
+			if (didQueueAssets && onFinished != null)
+			{
+				OnNewAssetsFinishedLoading += onFinished;
+			}
+
+			return didQueueAssets;
+		}
+
+		/// <summary>
 		/// Catches exceptions thrown by LoadFile to avoid breaking loading.
 		/// </summary>
 		private static void TryLoadFile(AssetsWorker.AssetDefinition file)
@@ -2022,16 +2074,14 @@ namespace SDG.Unturned
 				// We have our copy of UGC, so new items added won't be loaded.
 				hasLoadedUgc = true;
 
+				if (shouldDeferClientAssetOrigins)
+				{
+					return;
+				}
+
 				foreach (SteamContent content in ugc)
 				{
-					if (LocalWorkshopSettings.get().getEnabled(content.publishedFileID) == false)
-						continue;
-
-					if (content.type == ESteamUGCType.OBJECT || content.type == ESteamUGCType.ITEM || content.type == ESteamUGCType.VEHICLE)
-					{
-						AssetOrigin origin = FindOrAddWorkshopFileOrigin(content.publishedFileID.m_PublishedFileId, false);
-						AddSearchLocation(content.path, origin);
-					}
+					TryQueueClientWorkshopAssetOrigin(content);
 				}
 			}
 		}
@@ -2079,22 +2129,94 @@ namespace SDG.Unturned
 			// We have our copy of maps, so new maps added won't be loaded.
 			hasLoadedMaps = true;
 
+			if (shouldDeferClientAssetOrigins)
+			{
+				return;
+			}
+
 			for (int index = 0; index < levels.Length; index++)
 			{
-				LevelInfo level = levels[index];
+				TryQueueLevelAssetOrigin(levels[index]);
+			}
+		}
 
-				if (level == null)
-				{
-					continue;
-				}
+		private bool TryQueueAllClientWorkshopAssetOrigins()
+		{
+			if (Provider.provider.workshopService.ugc == null)
+			{
+				return false;
+			}
 
-				string mapBundlesPath = Path.Combine(level.path, "Bundles");
-				if (ReadWrite.folderExists(mapBundlesPath, false))
+			bool didQueueAssets = false;
+			foreach (SteamContent content in Provider.provider.workshopService.ugc)
+			{
+				didQueueAssets |= TryQueueClientWorkshopAssetOrigin(content);
+			}
+			return didQueueAssets;
+		}
+
+		private bool TryQueueClientWorkshopAssetOrigin(ulong workshopFileId)
+		{
+			if (Provider.provider.workshopService.ugc == null)
+			{
+				return false;
+			}
+
+			foreach (SteamContent content in Provider.provider.workshopService.ugc)
+			{
+				if (content.publishedFileID.m_PublishedFileId == workshopFileId)
 				{
-					AssetOrigin origin = FindOrAddLevelOrigin(level);
-					AddSearchLocation(mapBundlesPath, origin);
+					return TryQueueClientWorkshopAssetOrigin(content);
 				}
 			}
+
+			return false;
+		}
+
+		private bool TryQueueClientWorkshopAssetOrigin(SteamContent content)
+		{
+			if (LocalWorkshopSettings.get().getEnabled(content.publishedFileID) == false)
+			{
+				return false;
+			}
+
+			if (content.type != ESteamUGCType.OBJECT && content.type != ESteamUGCType.ITEM && content.type != ESteamUGCType.VEHICLE)
+			{
+				return false;
+			}
+
+			if (!loadedClientWorkshopFileIds.Add(content.publishedFileID.m_PublishedFileId))
+			{
+				return false;
+			}
+
+			AssetOrigin origin = FindOrAddWorkshopFileOrigin(content.publishedFileID.m_PublishedFileId, false);
+			AddSearchLocation(content.path, origin);
+			return true;
+		}
+
+		private bool TryQueueLevelAssetOrigin(LevelInfo level)
+		{
+			if (level == null)
+			{
+				return false;
+			}
+
+			string mapBundlesPath = Path.Combine(level.path, "Bundles");
+			if (!ReadWrite.folderExists(mapBundlesPath, false))
+			{
+				return false;
+			}
+
+			mapBundlesPath = Path.GetFullPath(mapBundlesPath);
+			if (!loadedMapBundlePaths.Add(mapBundlesPath))
+			{
+				return false;
+			}
+
+			AssetOrigin origin = FindOrAddLevelOrigin(level);
+			AddSearchLocation(mapBundlesPath, origin);
+			return true;
 		}
 
 		private void AddSearchLocation(string path, AssetOrigin origin)
@@ -2287,6 +2409,8 @@ namespace SDG.Unturned
 			}
 
 			assetOrigins = new List<AssetOrigin>();
+			loadedClientWorkshopFileIds = new HashSet<ulong>();
+			loadedMapBundlePaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
 			loadingStats.Reset();
 
@@ -2775,6 +2899,8 @@ namespace SDG.Unturned
 		internal static AssetLoadingStats loadingStats = new AssetLoadingStats();
 
 		private AssetsWorker worker;
+		private static HashSet<ulong> loadedClientWorkshopFileIds;
+		private static HashSet<string> loadedMapBundlePaths;
 
 #if WITH_ASSETS_PROFILING
 		private static CustomSampler loadFileSampler = CustomSampler.Create("LoadFile");

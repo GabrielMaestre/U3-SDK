@@ -2002,6 +2002,11 @@ namespace SDG.Unturned
 				return;
 			}
 
+			if (Assets.RequestLoadAssetsForServer(pendingLevel, provider.workshopService.serverPendingIDs, launch))
+			{
+				return;
+			}
+
 			if (!shouldIgnoreServerWorkshopFiles)
 			{
 				Assets.ApplyServerAssetMapping(pendingLevel, provider.workshopService.serverPendingIDs);
@@ -2046,6 +2051,12 @@ namespace SDG.Unturned
 
 		public static void singleplayer(EGameMode singleplayerMode, bool singleplayerCheats)
 		{
+			LevelInfo pendingLevel = Level.getLevel(map);
+			if (Assets.RequestLoadAssetsForSingleplayer(pendingLevel, () => singleplayer(singleplayerMode, singleplayerCheats)))
+			{
+				return;
+			}
+
 			_isConnected = true; // Whether the application is currently involved in networking.
 
 			resetChannels();
@@ -2113,7 +2124,7 @@ namespace SDG.Unturned
 			PhysicsMaterialNetTable.ServerPopulateTable();
 
 			time = SteamUtils.GetServerRealTime();
-			Level.load(Level.getLevel(map), true);
+			Level.load(pendingLevel, true);
 			loadGameMode();
 			applyLevelModeConfigOverrides();
 

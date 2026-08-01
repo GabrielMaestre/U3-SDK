@@ -16,6 +16,7 @@ namespace SDG.Unturned
 	public class DecalRenderer : MonoBehaviour
 	{
 		private static readonly RenderTargetIdentifier[] DIFFUSE = { BuiltinRenderTextureType.GBuffer0, BuiltinRenderTextureType.CameraTarget };
+		private static readonly int NORMALS_COPY = Shader.PropertyToID("_NormalsCopy");
 
 		public Mesh cube;
 
@@ -66,11 +67,14 @@ namespace SDG.Unturned
 #endif
 
 			buffer.Clear();
+			if (DecalSystem.decalsDiffuse.Count == 0)
+			{
+				return;
+			}
 
 			// copy g-buffer normals into a temporary RT
-			int normalsID = Shader.PropertyToID("_NormalsCopy");
-			buffer.GetTemporaryRT(normalsID, -1, -1);
-			buffer.Blit(BuiltinRenderTextureType.GBuffer2, normalsID);
+			buffer.GetTemporaryRT(NORMALS_COPY, -1, -1);
+			buffer.Blit(BuiltinRenderTextureType.GBuffer2, NORMALS_COPY);
 
 			// Awful hack. CPU has latest ambient light colors, but GPU copy may be out of date for night vision
 			// dual-render or on frames when item icons were captured with white ambient light.

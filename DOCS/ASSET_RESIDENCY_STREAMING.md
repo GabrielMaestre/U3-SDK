@@ -1,6 +1,6 @@
 # Asset Residency Streaming
 
-Status: proposta para branch `asset-residency-streaming`. Data: 2026-07-20.
+Status: PR 2 parcialmente implementada no cliente. Atualizado: 2026-08-01.
 
 ## Objetivo
 
@@ -22,6 +22,15 @@ Metadados leves permanecem residentes: GUID, ID, tipo, nome, origem, dependênci
 - `ApplyServerAssetMapping` já restringe buscas de assets ao core, mapa e IDs Workshop solicitados pelo servidor.
 - Mapping não reduz residência: definições de assets e referências Unity de origens não selecionadas ainda podem existir.
 - `Bundle.unload()` e `MasterBundleConfig.unload()` usam `AssetBundle.Unload(false)`. Objetos Unity vivos continuam válidos e ocupam memória até suas referências serem removidas e `Resources.UnloadUnusedAssets()` executar.
+
+## Implementação atual
+
+- Player build agora carrega no boot core e Sandbox. Mapas e UGC cliente ficam registrados no Steam, mas não são pesquisados até uma sessão solicitá-los.
+- Singleplayer pesquisa mapa selecionado e UGC cliente habilitado antes de carregar mundo.
+- Multiplayer pesquisa mapa selecionado e somente IDs Workshop anunciados pelo servidor antes de aplicar `ApplyServerAssetMapping`.
+- Unity Editor e servidor dedicado mantêm varredura eager anterior, preservando tooling e compatibilidade server-side.
+- `-NoDeferClientAssetOrigins` restaura comportamento eager anterior para diagnosticar incompatibilidade de mod.
+- Esta entrega não descarrega Russia ao sair para menu ou entrar em Germany. Descarregamento seguro exige rastrear instâncias e dependências; `AssetBundle.Unload(true)` continua proibido.
 
 ## Regra de segurança
 
@@ -51,9 +60,10 @@ Não chamar `AssetBundle.Unload(true)` em massa. Ele pode invalidar material, me
 
 ### PR 2 — Carregamento seletivo
 
-- Não pesquisar todos os mapas/UGC cliente no boot.
-- Carregar origem de mapa e Workshop somente após seleção/handshake do servidor.
-- Preservar singleplayer, editor, Sandbox e fallback para conteúdo dinâmico.
+- [x] Não pesquisar todos os mapas/UGC cliente no boot de Player build.
+- [x] Carregar origem de mapa e Workshop somente após seleção/handshake do servidor.
+- [x] Preservar singleplayer, Editor, Sandbox, servidor dedicado e fallback `-NoDeferClientAssetOrigins`.
+- [ ] Testar mods que carregam assets fora da lista Workshop do servidor; manter fallback até matriz de compatibilidade passar.
 
 ### PR 3 — Liberação visual
 

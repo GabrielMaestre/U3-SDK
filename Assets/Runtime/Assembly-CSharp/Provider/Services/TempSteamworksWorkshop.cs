@@ -904,6 +904,17 @@ namespace SDG.Provider
 
 		private void LoadFileIfAssetStartupAlreadyRan(PublishedFileId_t fileId, string path, ESteamUGCType type)
 		{
+			if (Assets.shouldDeferClientAssetOrigins)
+			{
+				if (type == ESteamUGCType.MAP)
+				{
+					Level.broadcastLevelsRefreshed();
+				}
+
+				UnturnedLog.info($"Workshop file {fileId} registered for deferred client asset loading");
+				return;
+			}
+
 			// Should assets be loaded now?
 			// We defer loading if the initial loading step has not run yet.
 			bool shouldLoadNow = type == ESteamUGCType.MAP ? Assets.hasLoadedMaps : Assets.hasLoadedUgc;

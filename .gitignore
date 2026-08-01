@@ -198,6 +198,10 @@ ItemLinks.txt
 /External
 /ToolsZIP
 /Unity_Build
+/graphify-out
+/graphify-out/*
+/graphify-out/**
+!/graphify-out/GRAPH_REPORT.md
 
 # Profiler
 /ProfilerCaptures/*data

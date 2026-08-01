@@ -33,7 +33,7 @@ Progresso usa `N/X`: `N` melhorias concluídas; `X` permanece aberto porque perf
 - [ ] Definir limites de regressão e ruído aceitável por métrica.
 - [ ] Manter resultados de benchmark fora do repositório quando forem binários ou grandes; versionar só resumo textual.
 
-## P1 — Boot e loading — 15/X
+## P1 — Boot e loading — 16/X
 
 - [x] Carregar master bundles direto do disco com `LoadFromFileAsync`, sem copiar arquivo inteiro para memória; manter SHA-1 de integridade.
 - [x] Suspender leitores de assets ociosos com `SemaphoreSlim.WaitAsync`, eliminando busy-spin durante varredura de diretórios.
@@ -50,6 +50,7 @@ Progresso usa `N/X`: `N` melhorias concluídas; `X` permanece aberto porque perf
 - [x] Evitar uploads padrão de heightmap/splatmap antes de ler tiles serializados; manter defaults e criação de tiles novos.
 - [x] Não copiar matrizes de foliage clutter para listas runtime quando opção de clutter estiver desligada.
 - [x] Ler GUIDs comuns de arquivos `River` no buffer compartilhado, removendo um `byte[16]` por GUID durante loading de mapas.
+- [x] Adiar varredura de mapas e UGC cliente até mapa selecionado/sessão Workshop anunciada; preservar Editor, dedicated server e fallback `-NoDeferClientAssetOrigins`. Liberação após disconnect continua pendente.
 - [ ] Repetir cold start após reiniciar Unity e comparar contra baseline de `76,96 s`.
 - [ ] Traçar ordem e duração de inicializadores, cenas, subsistemas, bundles, Workshop e conexão Steam.
 - [ ] Remover inicialização duplicada, bloqueante ou não usada antes do menu.
@@ -116,20 +117,21 @@ Progresso usa `N/X`: `N` melhorias concluídas; `X` permanece aberto porque perf
 - [ ] Detectar long frames e atribuir custo por sistema.
 - [ ] Medir `TickZombies`, `TickZombiesInRegionsWithPlayers` e `AnimalManager.Tick` com budgets `50/25`, `20/10` e `10/5`; definir presets somente após comparar latência de IA.
 
-## P1 — Memória e GC — 5/X
+## P1 — Memória e GC — 6/X
 
 - [x] Reformatar texto do stat tracker somente quando tipo ou kills mudam, removendo duas alocações de string por frame com arma rastreada equipada.
 - [x] Remover alocações dos iteradores `yield` nos efeitos periódicos de clima.
 - [x] Remover array temporário de 16 bytes por GUID no caminho comum de `River.readGUID`, com teste de alocação.
 - [x] Manter materiais e texturas dependentes de skins não utilizadas fora da memória até primeiro acesso.
 - [x] Após `StaticBatchingUtility.Combine`, liberar cópia CPU das meshes duplicadas para atlas com `Mesh.UploadMeshData(true)`; UVs e batching já foram concluídos, enquanto meshes de origem continuam intactas.
+- [x] Restringir residência inicial do Player build a core/Sandbox e carregar mapa+Workshop da sessão sob demanda; não descarregar bundles vivos.
 
 - [ ] Capturar snapshots em boot, loading, gameplay prolongado, troca de mapa e disconnect.
 - [ ] Localizar objetos gerenciados, nativos e assets retidos após descarregamento.
 - [ ] Corrigir inscrições de eventos, delegates, coroutines e referências estáticas vazando lifetime.
 - [ ] Eliminar alocações por frame em UI, rede, inventário, combate e IA.
 - [ ] Reduzir duplicação de meshes, materiais, texturas, strings e buffers.
-- [ ] Implementar Asset Residency Streaming por mapa/servidor em PR isolada; detalhes, compatibilidade e medições em `ASSET_RESIDENCY_STREAMING.md`.
+- [ ] Liberar assets e bundles de sessão após disconnect/troca de mapa somente com grafo de referências e smoke tests; detalhes em `ASSET_RESIDENCY_STREAMING.md`.
 - [ ] Revisar caches sem limite; definir teto e descarte baseado em uso real.
 - [ ] Pool somente objetos com churn medido; limitar tamanho e limpar estado no retorno.
 - [ ] Usar formatos e compressão adequados para textura, áudio e mesh por plataforma.
@@ -138,7 +140,7 @@ Progresso usa `N/X`: `N` melhorias concluídas; `X` permanece aberto porque perf
 - [ ] Medir fragmentação, large object heap e picos de desserialização.
 - [ ] Fazer soak test com troca repetida de mapa, conexão e respawn.
 
-## P1 — GPU e renderização — 18/X
+## P1 — GPU e renderização — 19/X
 
 - [x] Remover quatro amostras de máscaras dos seis passes de terreno quando variante de neve não está ativa, preservando resultado com `IS_SNOWING`.
 - [x] Limitar clutter a `1/2/3/4` tiles por preset sem reduzir distância de foliage não decorativo.
@@ -158,6 +160,7 @@ Progresso usa `N/X`: `N` melhorias concluídas; `X` permanece aberto porque perf
 - [x] Restaurar Sun Shafts no SDK aberto com PPv2, depth occlusion, presets escaláveis e shader preservado no Player build.
 - [x] Diferenciar água Ultra no fallback com reflexão ambiente nativa e uma onda normal procedural leve; preservar caminho barato nas demais qualidades.
 - [x] Refinar água Ultra com tint azul preservando metade da cor do mapa e alpha `0,68`; manter Low/Medium/High intactos.
+- [x] Limpar command buffer de decals e retornar antes de copiar GBuffer quando não houver decal deferred registrado; cachear ID de shader estático. Sem alteração visual.
 - [ ] Comparar visual e GPU de Sun Shafts Off/Medium/High/Ultra em floresta e cidade no standalone.
 - [ ] Capturar frames representativos por preset, resolução e GPU-alvo.
 - [ ] Medir draw calls, SetPass, triângulos, overdraw, bandwidth, sombras e pós-processamento.
@@ -167,6 +170,9 @@ Progresso usa `N/X`: `N` melhorias concluídas; `X` permanece aberto porque perf
 - [ ] Criar LODs para personagens, veículos, objetos, vegetação e efeitos caros.
 - [ ] Revisar transições de LOD para evitar popping e custo simultâneo excessivo.
 - [ ] Reduzir objetos transparentes, partículas e decals fora de relevância visual.
+- [ ] Prototipar cache de render estático por chunk somente em PR isolada: preservar GameObjects, colliders, rede e mapas; comparar `Batch.FillInstanceProperties`, `BatchRenderer.Flush`, frame time e VRAM antes de migrar objetos.
+- [ ] Avaliar pós-processamento da câmera viewmodel por cenário visual; camada atual preserva AO, Bloom, aberração, grain e alucinação em Ultra, portanto não desligar sem paridade comprovada.
+- [ ] Separar seleção de tiles de foliage do desenho por frame somente em protótipo: `DrawMeshInstanced` e polling do `FoliageStorageV2` permanecem por frame até provar paridade durante giro de câmera, scope, teleporte e streaming.
 - [ ] Orçar luzes dinâmicas, sombras, cascatas, resolução e distância por preset.
 - [ ] Atualizar probes, reflexos e render textures somente quando necessário.
 - [ ] Reduzir variantes de shader e tempo de compilação/carregamento.
