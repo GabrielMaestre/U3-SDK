@@ -1,0 +1,72 @@
+{
+  "ADMIN_INVENTORY.md": {
+    "mtime": 1784258897.206916,
+    "ast_hash": "af5af4cc36a5437ad8383f7abb5e1ce1",
+    "semantic_hash": "af5af4cc36a5437ad8383f7abb5e1ce1"
+  },
+  "ASSET_RESIDENCY_STREAMING.md": {
+    "mtime": 1784604556.0489793,
+    "ast_hash": "19c24b5f5faa40d56d56d0df7d5aa077",
+    "semantic_hash": "19c24b5f5faa40d56d56d0df7d5aa077"
+  },
+  "CLAUDE/SUGESTOES-PERFORMANCE-2026-07-17.md": {
+    "mtime": 1784331645.4076061,
+    "ast_hash": "0e531fc7aea71eb65cc26f5742ed6e93",
+    "semantic_hash": "0e531fc7aea71eb65cc26f5742ed6e93"
+  },
+  "LDM.md": {
+    "mtime": 1784771322.5634632,
+    "ast_hash": "d121502af7b9accec2ec33aca4afd192",
+    "semantic_hash": "d121502af7b9accec2ec33aca4afd192"
+  },
+  "MESH_TERRAIN_RESEARCH.md": {
+    "mtime": 1784408959.7316873,
+    "ast_hash": "f6fb32872222e70267959b8b7a13adb4",
+    "semantic_hash": "f6fb32872222e70267959b8b7a13adb4"
+  },
+  "OFFENDERS.md": {
+    "mtime": 1784586843.9446259,
+    "ast_hash": "2c6a0843f95d3b4476a614989acc1a10",
+    "semantic_hash": "2c6a0843f95d3b4476a614989acc1a10"
+  },
+  "PERFORMANCE_TESTING.md": {
+    "mtime": 1784408959.7316873,
+    "ast_hash": "53f878ff4c51d9fd1689fefe40f9d953",
+    "semantic_hash": "53f878ff4c51d9fd1689fefe40f9d953"
+  },
+  "README.md": {
+    "mtime": 1784685861.4711413,
+    "ast_hash": "f83f019bf07721a680e8d3ae39d7da95",
+    "semantic_hash": "f83f019bf07721a680e8d3ae39d7da95"
+  },
+  "RENDER_CULLING_OBSERVATIONS_2026-07-20.md": {
+    "mtime": 1784595404.7391562,
+    "ast_hash": "dfe8f95da2df8e9887be8b522668c4bc",
+    "semantic_hash": "dfe8f95da2df8e9887be8b522668c4bc"
+  },
+  "SERVER_SIDE.md": {
+    "mtime": 1784685554.2058046,
+    "ast_hash": "302dc3dd70fa8771242bd40be979be7a",
+    "semantic_hash": "302dc3dd70fa8771242bd40be979be7a"
+  },
+  "SKILLS.md": {
+    "mtime": 1784144305.3857515,
+    "ast_hash": "024e1e5f95ad3b27d8e05efda3c84935",
+    "semantic_hash": "024e1e5f95ad3b27d8e05efda3c84935"
+  },
+  "TODO.md": {
+    "mtime": 1784771289.2369301,
+    "ast_hash": "d5fa2d67817774b539f67529e5eee352",
+    "semantic_hash": "d5fa2d67817774b539f67529e5eee352"
+  },
+  "TOPLAG.md": {
+    "mtime": 1784331630.6244776,
+    "ast_hash": "501139d0aab44f437c561bd77317c92c",
+    "semantic_hash": "501139d0aab44f437c561bd77317c92c"
+  },
+  "UNITY_MCP.md": {
+    "mtime": 1784159519.1982987,
+    "ast_hash": "35bb0e18d4b00233ab80c13c990f20c7",
+    "semantic_hash": "35bb0e18d4b00233ab80c13c990f20c7"
+  }
+}
